@@ -1236,7 +1236,7 @@ void BleGamepad::sendSInputReport()
   }
 
   this->sInputGamepad->setValue(m, sizeof(m));
-  this->sInputGamepad->notify();
+  countNotify(this->sInputGamepad->notify(m, sizeof(m)));
 }
 
 void BleGamepad::sendXInputReport()
@@ -1319,7 +1319,7 @@ void BleGamepad::sendXInputReport()
   }
 
   this->xInputGamepad->setValue((uint8_t *)&report, sizeof(report));
-  this->xInputGamepad->notify();
+  countNotify(this->xInputGamepad->notify((uint8_t *)&report, sizeof(report)));
 }
 
 void BleGamepad::sendGenericReport()
@@ -1446,7 +1446,7 @@ void BleGamepad::sendGenericReport()
   #endif
 
   this->inputGamepad->setValue(m, sizeof(m));
-  this->inputGamepad->notify();
+  countNotify(this->inputGamepad->notify(m, sizeof(m)));
 }
 
 void BleGamepad::press(uint8_t b)
@@ -1946,6 +1946,24 @@ bool BleGamepad::isPressed(uint8_t b)
   if ((bitmask & _buttons[index]) > 0)
     return true;
   return false;
+}
+
+void BleGamepad::countNotify(bool ok)
+{
+  if (ok)
+    this->notifyOk++;
+  else
+    this->notifyFailed++;
+}
+
+uint32_t BleGamepad::getNotifyOkCount() const { return this->notifyOk; }
+
+uint32_t BleGamepad::getNotifyFailedCount() const { return this->notifyFailed; }
+
+void BleGamepad::resetNotifyCounts()
+{
+  this->notifyOk = 0;
+  this->notifyFailed = 0;
 }
 
 bool BleGamepad::isConnected(void)

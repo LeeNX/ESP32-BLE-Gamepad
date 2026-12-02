@@ -34,6 +34,9 @@
 #define BLE_CAP_GYRO       (1 << 0)
 #define BLE_CAP_ACCEL      (1 << 1)
 
+// getNotifyOkCount() / getNotifyFailedCount() / resetNotifyCounts() are available.
+#define BLE_GAMEPAD_HAS_NOTIFY_STATS 1
+
 class BleGamepad
 {
   private:
@@ -48,6 +51,14 @@ class BleGamepad
     uint8_t _specialButtonPositions[POSSIBLESPECIALBUTTONS];
     bool enableOutputReport;
     uint16_t outputReportLength;
+    // Input-report notifications NimBLE accepted / refused (e.g. no free mbuf, link gone): a refused one
+    // is a report the host never gets. The reports go out with notify(data, len), which builds the
+    // packet now and returns NimBLE's result; a bare notify() goes through ble_gatts_chr_updated(),
+    // which always "succeeds" and sends whatever the value is by the time a buffer frees up, so a
+    // quick press+release could collapse into one report without a trace.
+    volatile uint32_t notifyOk = 0;
+    volatile uint32_t notifyFailed = 0;
+    void countNotify(bool ok);
     bool enableFeatureReport;
     uint16_t featureReportLength;
     bool enableSInput;
@@ -187,6 +198,11 @@ class BleGamepad
     void sendReport();
     bool isPressed(uint8_t b = BUTTON_1); // check BUTTON_1 by default
     bool isConnected(void);
+    // Input-report notifications since boot (or resetNotifyCounts()): accepted by NimBLE, and refused.
+    // A refused notification is a report the host never receives.
+    uint32_t getNotifyOkCount() const;
+    uint32_t getNotifyFailedCount() const;
+    void resetNotifyCounts();
     void resetButtons();
     void setBatteryLevel(uint8_t level);
     void setPowerStateAll(uint8_t batteryPowerInformation, uint8_t dischargingState, uint8_t chargingState, uint8_t powerLevel);
